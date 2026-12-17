@@ -32,10 +32,14 @@ jobs:
           ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
           unzip -q "$ZIP_FILE" -d source
 
-      - name: Fix Gradle repository settings
+      - name: Fix Fabric 26.2 configuration
         run: |
-          sed -i 's/RepositoriesMode.FAIL_ON_PROJECT_REPOS/RepositoriesMode.PREFER_PROJECT/' source/pzTimeManhunt/settings.gradle
-          sed -i "s/version '1.17'/version '1.17.21'/" source/pzTimeManhunt/fabric/build.gradle
+          cd source/pzTimeManhunt/fabric
+          sed -i "s/id 'fabric-loom'/id 'net.fabricmc.fabric-loom'/" build.gradle
+          sed -i '/mappings loom.officialMojangMappings()/d' build.gradle
+          sed -i 's/modImplementation/implementation/g' build.gradle
+          cd ../..
+          sed -i 's/RepositoriesMode.FAIL_ON_PROJECT_REPOS/RepositoriesMode.PREFER_PROJECT/' settings.gradle
 
       - name: Build projects
         run: gradle -p source/pzTimeManhunt build
@@ -47,4 +51,4 @@ jobs:
           path: |
             source/pzTimeManhunt/paper/build/libs/*.jar
             source/pzTimeManhunt/fabric/build/libs/*.jar
-           
+            
