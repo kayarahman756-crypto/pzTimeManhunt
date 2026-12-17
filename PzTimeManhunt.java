@@ -1,4 +1,3 @@
-﻿
 package com.pzteam.pztimemanhunt;
 
 import org.bukkit.*;
@@ -333,11 +332,13 @@ public final class PzTimeManhunt extends JavaPlugin
         World world = location.getWorld();
         if (world == null) return;
 
-        world.spawnParticle(Particle.PORTAL, location.clone().add(0, 1, 0),
-                90, 0.45, 0.8, 0.45, 0.15);
+        Location center = location.clone().add(0, 1.0, 0);
 
-        world.spawnParticle(Particle.DRAGON_BREATH, location.clone().add(0, 1, 0),
-                35, 0.35, 0.7, 0.35, 0.02);
+        world.spawnParticle(Particle.REVERSE_PORTAL, center, 130, 0.45, 0.8, 0.45, 0.08);
+        world.spawnParticle(Particle.WITCH, center, 55, 0.35, 0.7, 0.35, 0.05);
+        world.spawnParticle(Particle.PORTAL, center, 80, 0.5, 0.8, 0.5, 0.2);
+
+        world.playSound(location, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
     }
 
     private boolean rewind(Player player) {
@@ -352,10 +353,13 @@ public final class PzTimeManhunt extends JavaPlugin
 
         if (target == null || target.getWorld() == null) return false;
 
-        teleportParticles(player.getLocation());
+        Location oldLoc = player.getLocation().clone();
+        teleportParticles(oldLoc);
+
         player.teleport(target);
         player.setFallDistance(0);
-        teleportParticles(target);
+
+        Bukkit.getScheduler().runTaskLater(this, () -> teleportParticles(target), 1L);
 
         player.sendMessage("§d5 saniye geri sarıldın!");
         return true;
@@ -453,4 +457,3 @@ public final class PzTimeManhunt extends JavaPlugin
         return Collections.emptyList();
     }
 }
-

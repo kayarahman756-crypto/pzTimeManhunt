@@ -1,4 +1,3 @@
-
 package com.pzteam.pztimemanhunt.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -98,25 +97,11 @@ public final class PzTimeClient implements ClientModInitializer {
                 freezeFadeStart = System.currentTimeMillis();
             }
 
-            case 10 -> showPenalty(
-                    "KARANLIK ??KT?! K?RL?K: 10 SAN?YE"
-            );
-
-            case 11 -> showPenalty(
-                    "HAREKETLER?N YAVA?LADI! 15 SAN?YE"
-            );
-
-            case 12 -> showPenalty(
-                    "ZIPLAMA YETENE??N K?L?TLEND?! 10 SAN?YE"
-            );
-
-            case 13 -> showPenalty(
-                    "KONUMUN A?I?A ?IKTI! 5 SAN?YE"
-            );
-
-            case 14 -> showPenalty(
-                    "YETENEKLER?N 1 DAK?KALI?INA K?L?TLEND?!"
-            );
+            case 10 -> showPenalty("KARANLIK ÇÖKTÜ! KÖRLÜK: 10 SANİYE");
+            case 11 -> showPenalty("HAREKETLERİN YAVAŞLADI! 15 SANİYE");
+            case 12 -> showPenalty("ZIPLAMA YETENEĞİN KİLİTLENDİ! 10 SANİYE");
+            case 13 -> showPenalty("KONUMUN AÇIĞA ÇIKTI! 5 SANİYE");
+            case 14 -> showPenalty("YETENEKLERİN 1 DAKİKALIĞINA KİLİTLENDİ!");
         }
     }
 
@@ -141,58 +126,33 @@ public final class PzTimeClient implements ClientModInitializer {
         float alpha = 0f;
 
         if (timeFrozen) {
-            alpha = 0.12f;
-        } else if (freezeFadeStart > 0
-                && now - freezeFadeStart < 650L) {
-
-            alpha = 0.12f * (
-                    1f - (now - freezeFadeStart) / 650f
-            );
+            alpha = 0.25f;
+        } else if (freezeFadeStart > 0 && now - freezeFadeStart < 800L) {
+            alpha = 0.25f * (1f - (now - freezeFadeStart) / 800f);
         } else {
             freezeFadeStart = 0L;
         }
 
         if (alpha > 0.001f) {
-            int a = Math.min(
-                    255,
-                    Math.max(0, (int) (alpha * 255))
-            );
+            int a = Math.min(255, Math.max(0, (int) (alpha * 255)));
 
+            int screenTint = (Math.max(0, a / 2) << 24) | 0x0044FF77;
             int green = (a << 24) | 0x00B8FF55;
             int soft = (Math.max(0, a / 2) << 24) | 0x0000A83A;
 
-            int band = Math.max(
-                    28,
-                    Math.min(width, height) / 5
-            );
+            graphics.fill(0, 0, width, height, screenTint);
+
+            int band = Math.max(28, Math.min(width, height) / 5);
 
             graphics.fill(0, 0, width, band / 3, green);
-            graphics.fill(
-                    0, height - band / 3,
-                    width, height, green
-            );
-
+            graphics.fill(0, height - band / 3, width, height, green);
             graphics.fill(0, 0, band / 3, height, green);
-            graphics.fill(
-                    width - band / 3, 0,
-                    width, height, green
-            );
+            graphics.fill(width - band / 3, 0, width, height, green);
 
             graphics.fill(0, 0, band, band, soft);
-            graphics.fill(
-                    width - band, 0,
-                    width, band, soft
-            );
-
-            graphics.fill(
-                    0, height - band,
-                    band, height, soft
-            );
-
-            graphics.fill(
-                    width - band, height - band,
-                    width, height, soft
-            );
+            graphics.fill(width - band, 0, width, band, soft);
+            graphics.fill(0, height - band, band, height, soft);
+            graphics.fill(width - band, height - band, width, height, soft);
         }
 
         if (!penaltyText.isEmpty()) {
@@ -210,18 +170,11 @@ public final class PzTimeClient implements ClientModInitializer {
         }
     }
 
-    private static void send(
-            Minecraft client,
-            String ability
-    ) {
-        if (client.player == null
-                || client.getConnection() == null) {
+    private static void send(Minecraft client, String ability) {
+        if (client.player == null || client.getConnection() == null) {
             return;
         }
 
-        client.getConnection().sendCommand(
-                "pztime use " + ability
-        );
+        client.getConnection().sendCommand("pztime use " + ability);
     }
 }
-
