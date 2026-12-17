@@ -100,8 +100,8 @@ public final class PzTimeClient implements ClientModInitializer {
             case 10 -> showPenalty("KARANLIK ÇÖKTÜ! KÖRLÜK: 10 SANİYE");
             case 11 -> showPenalty("HAREKETLERİN YAVAŞLADI! 15 SANİYE");
             case 12 -> showPenalty("ZIPLAMA YETENEĞİN KİLİTLENDİ! 10 SANİYE");
-            case 13 -> showPenalty("KONUMUN AÇIĞA ÇIKTI! 5 SANİYE");
-            case 14 -> showPenalty("YETENEKLERİN 1 DAKİKALIĞINA KİLİTLENDİ!");
+            case 13 -> showPenalty("KONUMUN AÇIĞA ÇIKTI! 10 SANİYE");
+            case 14 -> showPenalty("MADENCİ YORGUNLUĞU VERİLDİ! 10 SANİYE");
         }
     }
 
