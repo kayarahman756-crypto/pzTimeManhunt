@@ -35,7 +35,6 @@ jobs:
             echo "ZIP dosyasi bulunamadi!"
             exit 1
           fi
-          echo "Kullanilan ZIP: $ZIP_FILE"
           unzip -oq "$ZIP_FILE" -d source
 
       - name: Fix Gradle settings and Fabric
@@ -48,12 +47,10 @@ jobs:
           test -f "$FILE"
 
           sed -i -E 's/RepositoriesMode\.(FAIL_ON_PROJECT_REPOS|PREFER_SETTINGS)/RepositoriesMode.PREFER_PROJECT/g' "$SETTINGS"
-
           sed -i "s/fabric-loom/net.fabricmc.fabric-loom/g" "$FILE"
           sed -i "s/version '1.17'/version '1.17.21'/" "$FILE"
           sed -i '/mappings loom.officialMojangMappings()/d' "$FILE"
-
-          echo "Gradle ayarlari duzeltildi."
+          sed -i 's/modImplementation/implementation/g' "$FILE"
 
       - name: Build
         run: gradle -p source/pzTimeManhunt build
