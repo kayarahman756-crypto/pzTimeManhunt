@@ -38,7 +38,7 @@ jobs:
           sed -i "s/id 'fabric-loom'/id 'net.fabricmc.fabric-loom'/" build.gradle
           sed -i '/mappings loom.officialMojangMappings()/d' build.gradle
           sed -i 's/modImplementation/implementation/g' build.gradle
-          cd ../..
+          cd ..
           sed -i 's/RepositoriesMode.FAIL_ON_PROJECT_REPOS/RepositoriesMode.PREFER_PROJECT/' settings.gradle
 
       - name: Build projects
