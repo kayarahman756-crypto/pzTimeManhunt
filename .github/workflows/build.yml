@@ -12,29 +12,48 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.7.1'
 
       - name: Extract source
         run: |
-          mkdir source
-          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
-          unzip -q "$ZIP_FILE" -d source
+          set -e
+          mkdir -p source
+          ZIP_FILE="$(find . -maxdepth 1 -type f -name '*.zip' -printf '%T@ %p\n' | sort -nr | head -n1 | cut -d' ' -f2-)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP dosyasi bulunamadi!"
+            exit 1
+          fi
+          echo "Kullanilan ZIP: $ZIP_FILE"
+          unzip -oq "$ZIP_FILE" -d source
 
-      - name: Fix Fabric version
+      - name: Fix Gradle settings and Fabric
         run: |
+          set -e
+          SETTINGS="source/pzTimeManhunt/settings.gradle"
           FILE="source/pzTimeManhunt/fabric/build.gradle"
+
+          test -f "$SETTINGS"
+          test -f "$FILE"
+
+          sed -i -E 's/RepositoriesMode\.(FAIL_ON_PROJECT_REPOS|PREFER_SETTINGS)/RepositoriesMode.PREFER_PROJECT/g' "$SETTINGS"
+
           sed -i "s/fabric-loom/net.fabricmc.fabric-loom/g" "$FILE"
           sed -i "s/version '1.17'/version '1.17.21'/" "$FILE"
           sed -i '/mappings loom.officialMojangMappings()/d' "$FILE"
+
+          echo "Gradle ayarlari duzeltildi."
 
       - name: Build
         run: gradle -p source/pzTimeManhunt build
@@ -46,4 +65,5 @@ jobs:
           path: |
             source/pzTimeManhunt/paper/build/libs/*.jar
             source/pzTimeManhunt/fabric/build/libs/*.jar
-            
+          if-no-files-found: error
+          
