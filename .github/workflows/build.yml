@@ -12,19 +12,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.5.1'
+          gradle-version: '9.7.1'
 
       - name: Extract source
         run: |
@@ -32,28 +29,15 @@ jobs:
           ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
           unzip -q "$ZIP_FILE" -d source
 
-      - name: Configure Fabric
+      - name: Fix Fabric version
         run: |
-          cd source/pzTimeManhunt/fabric
-          sed -i "s/fabric-loom/net.fabricmc.fabric-loom/" build.gradle
-          cd ../..
-
-          cat > fabric.init.gradle <<'EOF'
-          gradle.beforeSettings { settings ->
-              settings.pluginManagement {
-                  repositories {
-                      maven { url = 'https://maven.fabricmc.net/' }
-                      gradlePluginPortal()
-                      mavenCentral()
-                  }
-              }
-          }
-          EOF
+          FILE="source/pzTimeManhunt/fabric/build.gradle"
+          sed -i "s/fabric-loom/net.fabricmc.fabric-loom/g" "$FILE"
+          sed -i "s/version '1.17'/version '1.17.21'/" "$FILE"
+          sed -i '/mappings loom.officialMojangMappings()/d' "$FILE"
 
       - name: Build
-        run: |
-          gradle -I source/pzTimeManhunt/fabric.init.gradle \
-            -p source/pzTimeManhunt build
+        run: gradle -p source/pzTimeManhunt build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
