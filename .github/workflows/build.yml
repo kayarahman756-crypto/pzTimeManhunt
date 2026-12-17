@@ -26,7 +26,7 @@ jobs:
           mkdir source
           unzip -q *.zip -d source
 
-      - name: Build plugins and mods
+      - name: Build
         run: gradle -p source/pzTimeManhunt build
 
       - uses: actions/upload-artifact@v4
