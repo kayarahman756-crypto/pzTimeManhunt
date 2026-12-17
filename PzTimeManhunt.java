@@ -7,6 +7,7 @@ import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.*;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -17,7 +18,10 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.*;
 
-public final class PzTimeManhunt extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
+public final class PzTimeManhunt extends JavaPlugin
+        implements Listener, CommandExecutor, TabCompleter {
+
+    private static final String FX_CHANNEL = "pztimemanhunt:fx";
 
     private final Set<UUID> empowered = new HashSet<>();
     private final Map<UUID, Long> cooldownUntil = new HashMap<>();
@@ -25,6 +29,7 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
     private final Map<UUID, Long> revealUntil = new HashMap<>();
     private final Map<UUID, Integer> uses = new HashMap<>();
     private final Map<UUID, Deque<Location>> history = new HashMap<>();
+
     private final Map<UUID, Float> oldWalkSpeed = new HashMap<>();
     private final Map<UUID, Boolean> oldAi = new HashMap<>();
     private final Set<UUID> frozenPlayers = new HashSet<>();
@@ -32,8 +37,6 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
 
     private UUID freezeOwner;
     private long freezeEnds;
-
-    private static final String FX_CHANNEL = "pztimemanhunt:fx";
 
     @Override
     public void onEnable() {
@@ -61,6 +64,19 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
     public void onDisable() {
         unfreeze();
         getServer().getMessenger().unregisterOutgoingPluginChannel(this, FX_CHANNEL);
+    }
+
+    private void sendEffect(Player player, int code) {
+        if (player == null || !player.isOnline()) return;
+
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(bytes);
+            out.writeByte(code);
+            player.sendPluginMessage(this, FX_CHANNEL, bytes.toByteArray());
+        } catch (IOException exception) {
+            getLogger().warning("Effect message could not be sent: " + exception.getMessage());
+        }
     }
 
     private void tickHistory() {
@@ -104,26 +120,26 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
             int count = uses.getOrDefault(id, 0);
 
             p.sendActionBar(net.kyori.adventure.text.Component.text(
-                "Kalan Süre: %02d:%02d | Cezaya kalan kullanım: %d/5"
-                    .formatted(left / 60000, (left / 1000) % 60, count)
+                    "Kalan Süre: %02d:%02d | Cezaya kalan kullanım: %d/5"
+                            .formatted(left / 60000, (left / 1000) % 60, count)
             ));
         }
 
-        for (var e : revealUntil.entrySet()) {
-            if (e.getValue() > now) {
-                Player runner = Bukkit.getPlayer(e.getKey());
-                if (runner == null) continue;
+        for (var entry : revealUntil.entrySet()) {
+            if (entry.getValue() <= now) continue;
 
-                String coords = "§c[ pzTime ] " + runner.getName()
+            Player runner = Bukkit.getPlayer(entry.getKey());
+            if (runner == null) continue;
+
+            String coords = "§c[ pzTime ] " + runner.getName()
                     + " koordinat: "
                     + runner.getLocation().getBlockX() + ", "
                     + runner.getLocation().getBlockY() + ", "
                     + runner.getLocation().getBlockZ();
 
-                for (Player hunter : Bukkit.getOnlinePlayers()) {
-                    if (!empowered.contains(hunter.getUniqueId())) {
-                        hunter.sendActionBar(coords);
-                    }
+            for (Player hunter : Bukkit.getOnlinePlayers()) {
+                if (!empowered.contains(hunter.getUniqueId())) {
+                    hunter.sendActionBar(coords);
                 }
             }
         }
@@ -131,35 +147,41 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
         revealUntil.entrySet().removeIf(e -> e.getValue() <= now);
     }
 
-    private boolean admin(CommandSender s) {
-        if (s.hasPermission("pztimemanhunt.admin")) return true;
-        s.sendMessage("§cBu komut için OP olmalısın.");
+    private boolean admin(CommandSender sender) {
+        if (sender.hasPermission("pztimemanhunt.admin")) return true;
+
+        sender.sendMessage("§cBu komut için OP olmalısın.");
         return false;
     }
 
     @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] a) {
-
+    public boolean onCommand(
+            CommandSender sender,
+            Command command,
+            String label,
+            String[] args
+    ) {
         if (command.getName().equalsIgnoreCase("time")) {
             if (!admin(sender)) return true;
 
-            if (a.length == 1 && a[0].equalsIgnoreCase("list")) {
+            if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
                 sender.sendMessage("§6Yetenekli oyuncular: §f"
-                    + empowered.stream()
-                    .map(id -> Optional.ofNullable(Bukkit.getPlayer(id))
-                    .map(Player::getName).orElse(id.toString()))
-                    .toList());
+                        + empowered.stream()
+                        .map(id -> Optional.ofNullable(Bukkit.getPlayer(id))
+                                .map(Player::getName)
+                                .orElse(id.toString()))
+                        .toList());
                 return true;
             }
 
-            if (a.length == 1 && a[0].equalsIgnoreCase("reload")) {
+            if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                 reloadConfig();
                 sender.sendMessage("§apzTimeManhunt yenilendi.");
                 return true;
             }
 
-            if (a.length == 2 && a[0].equalsIgnoreCase("remove")) {
-                Player p = Bukkit.getPlayerExact(a[1]);
+            if (args.length == 2 && args[0].equalsIgnoreCase("remove")) {
+                Player p = Bukkit.getPlayerExact(args[1]);
 
                 if (p == null) {
                     sender.sendMessage("§cOyuncu çevrimiçi değil.");
@@ -174,8 +196,8 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
                 return true;
             }
 
-            if (a.length == 1) {
-                Player p = Bukkit.getPlayerExact(a[0]);
+            if (args.length == 1) {
+                Player p = Bukkit.getPlayerExact(args[0]);
 
                 if (p == null) {
                     sender.sendMessage("§cOyuncu çevrimiçi değil.");
@@ -185,7 +207,9 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
                 empowered.add(p.getUniqueId());
                 uses.putIfAbsent(p.getUniqueId(), 0);
 
-                sender.sendMessage("§a" + p.getName() + " artık pzTimeManhunt yeteneklerine sahip.");
+                sender.sendMessage("§a" + p.getName()
+                        + " artık pzTimeManhunt yeteneklerine sahip.");
+
                 p.sendMessage("§aB: Zamanı dondur | V: 5 saniye geri sar");
                 return true;
             }
@@ -200,35 +224,41 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
                 return true;
             }
 
-            if (a.length != 2 || !a[0].equalsIgnoreCase("use")) return true;
+            if (args.length != 2 || !args[0].equalsIgnoreCase("use")) {
+                return true;
+            }
 
-            if (!empowered.contains(p.getUniqueId())) {
+            UUID id = p.getUniqueId();
+
+            if (!empowered.contains(id)) {
                 p.sendMessage("§cBu yetenek sende yok.");
                 return true;
             }
 
-            if (System.currentTimeMillis() < lockedUntil.getOrDefault(p.getUniqueId(), 0L)) {
+            if (System.currentTimeMillis() < lockedUntil.getOrDefault(id, 0L)) {
                 p.sendMessage("§cCezan nedeniyle yeteneklerin kilitli.");
                 return true;
             }
 
-            if (System.currentTimeMillis() < cooldownUntil.getOrDefault(p.getUniqueId(), 0L)) {
+            if (System.currentTimeMillis() < cooldownUntil.getOrDefault(id, 0L)) {
                 p.sendMessage("§cYetenekler henüz hazır değil.");
                 return true;
             }
 
-            if (a[1].equalsIgnoreCase("freeze")) {
-                if (freeze(p)) {
-                    cooldownUntil.put(p.getUniqueId(), System.currentTimeMillis() + 30000L);
-                    countUse(p);
-                }
-            } else if (a[1].equalsIgnoreCase("rewind")) {
-                if (rewind(p)) {
-                    cooldownUntil.put(p.getUniqueId(), System.currentTimeMillis() + 30000L);
-                    countUse(p);
-                }
+            boolean success;
+
+            if (args[1].equalsIgnoreCase("freeze")) {
+                success = freeze(p);
+            } else if (args[1].equalsIgnoreCase("rewind")) {
+                success = rewind(p);
+            } else {
+                return true;
             }
 
+            if (!success) return true;
+
+            cooldownUntil.put(id, System.currentTimeMillis() + 30_000L);
+            countUse(p);
             return true;
         }
 
@@ -242,50 +272,51 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
         }
 
         freezeOwner = owner.getUniqueId();
-        freezeEnds = System.currentTimeMillis() + 5000L;
+        freezeEnds = System.currentTimeMillis() + 5_000L;
 
-        sendEffect(owner, 1);
+        for (World world : Bukkit.getWorlds()) {
+            for (LivingEntity entity : world.getLivingEntities()) {
+                if (entity.getUniqueId().equals(owner.getUniqueId())) continue;
 
-        for (World w : Bukkit.getWorlds()) {
-            for (LivingEntity e : w.getLivingEntities()) {
-                if (e.getUniqueId().equals(owner.getUniqueId())) continue;
+                frozenLocations.put(entity.getUniqueId(), entity.getLocation().clone());
 
-                frozenLocations.put(e.getUniqueId(), e.getLocation().clone());
-
-                if (e instanceof Player pl) {
-                    oldWalkSpeed.put(pl.getUniqueId(), pl.getWalkSpeed());
-                    pl.setWalkSpeed(0f);
-                    frozenPlayers.add(pl.getUniqueId());
-                } else if (e instanceof Mob mob) {
+                if (entity instanceof Player player) {
+                    oldWalkSpeed.put(player.getUniqueId(), player.getWalkSpeed());
+                    player.setWalkSpeed(0f);
+                    frozenPlayers.add(player.getUniqueId());
+                } else if (entity instanceof Mob mob) {
                     oldAi.put(mob.getUniqueId(), mob.hasAI());
                     mob.setAI(false);
                 }
 
-                e.setVelocity(new Vector(0, 0, 0));
+                entity.setVelocity(new Vector(0, 0, 0));
             }
         }
 
+        sendEffect(owner, 1);
         owner.sendMessage("§bZaman 5 saniyeliğine durduruldu!");
         return true;
     }
 
     private void unfreeze() {
-        if (freezeOwner != null) {
-            Player owner = Bukkit.getPlayer(freezeOwner);
-            if (owner != null) sendEffect(owner, 2);
+        Player owner = freezeOwner == null ? null : Bukkit.getPlayer(freezeOwner);
+
+        if (owner != null) {
+            sendEffect(owner, 2);
         }
 
         for (UUID id : frozenPlayers) {
-            Player p = Bukkit.getPlayer(id);
-            if (p != null) {
-                p.setWalkSpeed(oldWalkSpeed.getOrDefault(id, 0.2f));
+            Player player = Bukkit.getPlayer(id);
+
+            if (player != null) {
+                player.setWalkSpeed(oldWalkSpeed.getOrDefault(id, 0.2f));
             }
         }
 
-        for (World w : Bukkit.getWorlds()) {
-            for (LivingEntity e : w.getLivingEntities()) {
-                if (oldAi.containsKey(e.getUniqueId()) && e instanceof Mob mob) {
-                    mob.setAI(oldAi.get(e.getUniqueId()));
+        for (World world : Bukkit.getWorlds()) {
+            for (LivingEntity entity : world.getLivingEntities()) {
+                if (oldAi.containsKey(entity.getUniqueId()) && entity instanceof Mob mob) {
+                    mob.setAI(oldAi.get(entity.getUniqueId()));
                 }
             }
         }
@@ -298,11 +329,22 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
         freezeEnds = 0;
     }
 
-    private boolean rewind(Player p) {
-        Deque<Location> q = history.get(p.getUniqueId());
+    private void teleportParticles(Location location) {
+        World world = location.getWorld();
+        if (world == null) return;
+
+        world.spawnParticle(Particle.PORTAL, location.clone().add(0, 1, 0),
+                90, 0.45, 0.8, 0.45, 0.15);
+
+        world.spawnParticle(Particle.DRAGON_BREATH, location.clone().add(0, 1, 0),
+                35, 0.35, 0.7, 0.35, 0.02);
+    }
+
+    private boolean rewind(Player player) {
+        Deque<Location> q = history.get(player.getUniqueId());
 
         if (q == null || q.size() < 100) {
-            p.sendMessage("§cGeri sarma için henüz 5 saniyelik konum geçmişin yok.");
+            player.sendMessage("§cGeri sarma için henüz 5 saniyelik konum geçmişin yok.");
             return false;
         }
 
@@ -310,120 +352,101 @@ public final class PzTimeManhunt extends JavaPlugin implements Listener, Command
 
         if (target == null || target.getWorld() == null) return false;
 
-        Location from = p.getLocation().clone();
-        teleportParticles(from);
+        teleportParticles(player.getLocation());
+        player.teleport(target);
+        player.setFallDistance(0);
+        teleportParticles(target);
 
-        p.teleport(target);
-        p.setFallDistance(0);
-
-        teleportParticles(p.getLocation());
-        p.sendMessage("§d5 saniye geri sarıldın!");
-
+        player.sendMessage("§d5 saniye geri sarıldın!");
         return true;
     }
 
-    private void countUse(Player p) {
-        UUID id = p.getUniqueId();
-        int n = uses.getOrDefault(id, 0) + 1;
+    private void countUse(Player player) {
+        UUID id = player.getUniqueId();
+        int count = uses.getOrDefault(id, 0) + 1;
 
-        if (n >= 5) {
+        if (count >= 5) {
             uses.put(id, 0);
-            applyRandomPenalty(p);
+            applyRandomPenalty(player);
         } else {
-            uses.put(id, n);
+            uses.put(id, count);
         }
     }
 
-    private void applyRandomPenalty(Player p) {
+    private void applyRandomPenalty(Player player) {
         int choice = new Random().nextInt(5);
 
         switch (choice) {
             case 0 -> {
-                p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 200, 0));
-                sendEffect(p, 10);
+                player.addPotionEffect(new PotionEffect(
+                        PotionEffectType.BLINDNESS, 200, 0));
+                sendEffect(player, 10);
             }
             case 1 -> {
-                p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 300, 1));
-                sendEffect(p, 11);
+                player.addPotionEffect(new PotionEffect(
+                        PotionEffectType.SLOWNESS, 300, 1));
+                sendEffect(player, 11);
             }
             case 2 -> {
-                p.setMetadata("pztm_nojump",
-                    new org.bukkit.metadata.FixedMetadataValue(this,
-                    System.currentTimeMillis() + 10000L));
-                sendEffect(p, 12);
+                player.setMetadata("pztm_nojump",
+                        new FixedMetadataValue(this,
+                                System.currentTimeMillis() + 10_000L));
+                sendEffect(player, 12);
             }
             case 3 -> {
-                revealUntil.put(p.getUniqueId(), System.currentTimeMillis() + 5000L);
-                sendEffect(p, 13);
+                revealUntil.put(player.getUniqueId(),
+                        System.currentTimeMillis() + 5_000L);
+                sendEffect(player, 13);
             }
             case 4 -> {
-                lockedUntil.put(p.getUniqueId(), System.currentTimeMillis() + 60000L);
-                sendEffect(p, 14);
+                lockedUntil.put(player.getUniqueId(),
+                        System.currentTimeMillis() + 60_000L);
+                sendEffect(player, 14);
             }
         }
     }
 
-    private void teleportParticles(Location location) {
-        if (location.getWorld() == null) return;
-
-        location.getWorld().spawnParticle(
-            Particle.PORTAL, location.clone().add(0, 0.9, 0),
-            90, 0.45, 0.8, 0.45, 0.15
-        );
-
-        location.getWorld().spawnParticle(
-            Particle.REVERSE_PORTAL, location.clone().add(0, 0.9, 0),
-            24, 0.35, 0.65, 0.35, 0.05
-        );
-    }
-
-    private void sendEffect(Player player, int code) {
-        try {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            DataOutputStream out = new DataOutputStream(bytes);
-            out.writeByte(code);
-            player.sendPluginMessage(this, FX_CHANNEL, bytes.toByteArray());
-        } catch (IOException ignored) {
-            getLogger().warning("Efekt paketi gönderilemedi: " + player.getName());
-        }
-    }
-
     @EventHandler
-    public void onMove(PlayerMoveEvent e) {
-        Player p = e.getPlayer();
+    public void onMove(PlayerMoveEvent event) {
+        Player player = event.getPlayer();
 
-        if (p.hasMetadata("pztm_nojump")
-            && e.getTo() != null
-            && e.getTo().getY() > e.getFrom().getY() + 0.08) {
+        if (player.hasMetadata("pztm_nojump")
+                && event.getTo() != null
+                && event.getTo().getY() > event.getFrom().getY() + 0.08) {
 
-            long until = p.getMetadata("pztm_nojump").get(0).asLong();
+            long until = player.getMetadata("pztm_nojump").get(0).asLong();
 
             if (System.currentTimeMillis() < until) {
-                Location to = e.getTo().clone();
-                to.setY(e.getFrom().getY());
-                e.setTo(to);
+                Location to = event.getTo().clone();
+                to.setY(event.getFrom().getY());
+                event.setTo(to);
             } else {
-                p.removeMetadata("pztm_nojump", this);
+                player.removeMetadata("pztm_nojump", this);
             }
         }
     }
 
     @EventHandler
-    public void onDamage(EntityDamageEvent e) {
-        if (e.getEntity() instanceof Player p
-            && frozenPlayers.contains(p.getUniqueId())
-            && e.getCause() == EntityDamageEvent.DamageCause.FALL) {
-            e.setCancelled(true);
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player
+                && frozenPlayers.contains(player.getUniqueId())
+                && event.getCause() == EntityDamageEvent.DamageCause.FALL) {
+            event.setCancelled(true);
         }
     }
 
     @Override
-    public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) {
-        if (c.getName().equalsIgnoreCase("time") && args.length == 1) {
+    public List<String> onTabComplete(
+            CommandSender sender,
+            Command command,
+            String alias,
+            String[] args
+    ) {
+        if (command.getName().equalsIgnoreCase("time") && args.length == 1) {
             return List.of("remove", "list", "reload");
         }
 
-        if (c.getName().equalsIgnoreCase("pztime") && args.length == 2) {
+        if (command.getName().equalsIgnoreCase("pztime") && args.length == 2) {
             return List.of("freeze", "rewind");
         }
 
