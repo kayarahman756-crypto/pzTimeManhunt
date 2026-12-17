@@ -31,26 +31,31 @@ jobs:
           set -e
           mkdir -p source
           ZIP_FILE="$(find . -maxdepth 1 -type f -name '*.zip' -printf '%T@ %p\n' | sort -nr | head -n1 | cut -d' ' -f2-)"
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ZIP dosyasi bulunamadi!"
-            exit 1
-          fi
+          test -n "$ZIP_FILE"
           unzip -oq "$ZIP_FILE" -d source
 
-      - name: Fix Gradle settings and Fabric
+      - name: Fix project
         run: |
           set -e
-          SETTINGS="source/pzTimeManhunt/settings.gradle"
-          FILE="source/pzTimeManhunt/fabric/build.gradle"
+          ROOT="source/pzTimeManhunt"
+          SETTINGS="$ROOT/settings.gradle"
+          FILE="$ROOT/fabric/build.gradle"
+          JAVA="$ROOT/fabric/src/main/java/com/pzteam/pztimemanhunt/client/PzTimeClient.java"
 
           test -f "$SETTINGS"
           test -f "$FILE"
+          test -f "$JAVA"
 
           sed -i -E 's/RepositoriesMode\.(FAIL_ON_PROJECT_REPOS|PREFER_SETTINGS)/RepositoriesMode.PREFER_PROJECT/g' "$SETTINGS"
-          sed -i "s/fabric-loom/net.fabricmc.fabric-loom/g" "$FILE"
+          sed -i 's/fabric-loom/net.fabricmc.fabric-loom/g' "$FILE"
           sed -i "s/version '1.17'/version '1.17.21'/" "$FILE"
           sed -i '/mappings loom.officialMojangMappings()/d' "$FILE"
           sed -i 's/modImplementation/implementation/g' "$FILE"
+
+          sed -i 's/client.keybinding.v1/client.keymapping.v1/g' "$JAVA"
+
+          echo "KeyMapping import:"
+          grep 'KeyMappingHelper' "$JAVA"
 
       - name: Build
         run: gradle -p source/pzTimeManhunt build
