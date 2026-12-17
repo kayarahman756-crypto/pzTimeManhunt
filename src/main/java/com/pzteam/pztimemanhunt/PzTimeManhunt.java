@@ -118,7 +118,7 @@ public final class PzTimeManhunt extends JavaPlugin
             int count = uses.getOrDefault(id, 0);
 
             p.sendActionBar(net.kyori.adventure.text.Component.text(
-                    "Kalan S眉re: %02d:%02d | Cezaya kalan kullan谋m: %d/5"
+                    "Kalan Süre: %02d:%02d | Cezaya kalan kullanım: %d/5"
                             .formatted(left / 60000, (left / 1000) % 60, count)
             ));
         }
@@ -129,7 +129,7 @@ public final class PzTimeManhunt extends JavaPlugin
             Player runner = Bukkit.getPlayer(entry.getKey());
             if (runner == null) continue;
 
-            String coords = "搂c[ pzTime ] " + runner.getName()
+            String coords = "§c[ pzTime ] " + runner.getName()
                     + " koordinat: "
                     + runner.getLocation().getBlockX() + ", "
                     + runner.getLocation().getBlockY() + ", "
@@ -148,7 +148,7 @@ public final class PzTimeManhunt extends JavaPlugin
     private boolean admin(CommandSender sender) {
         if (sender.hasPermission("pztimemanhunt.admin")) return true;
 
-        sender.sendMessage("搂cBu komut i莽in OP olmal谋s谋n.");
+        sender.sendMessage("§cBu komut için OP olmalısın.");
         return false;
     }
 
@@ -163,7 +163,7 @@ public final class PzTimeManhunt extends JavaPlugin
             if (!admin(sender)) return true;
 
             if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
-                sender.sendMessage("搂6Yetenekli oyuncular: 搂f"
+                sender.sendMessage("§6Yetenekli oyuncular: §f"
                         + empowered.stream()
                         .map(id -> Optional.ofNullable(Bukkit.getPlayer(id))
                                 .map(Player::getName)
@@ -174,7 +174,7 @@ public final class PzTimeManhunt extends JavaPlugin
 
             if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                 reloadConfig();
-                sender.sendMessage("搂apzTimeManhunt yenilendi.");
+                sender.sendMessage("§apzTimeManhunt yenilendi.");
                 return true;
             }
 
@@ -182,7 +182,7 @@ public final class PzTimeManhunt extends JavaPlugin
                 Player p = Bukkit.getPlayerExact(args[1]);
 
                 if (p == null) {
-                    sender.sendMessage("搂cOyuncu 莽evrimi莽i de臒il.");
+                    sender.sendMessage("§cOyuncu çevrimiçi değil.");
                     return true;
                 }
 
@@ -190,7 +190,7 @@ public final class PzTimeManhunt extends JavaPlugin
                 history.remove(p.getUniqueId());
                 uses.remove(p.getUniqueId());
 
-                sender.sendMessage("搂e" + p.getName() + " yetenekleri kald谋r谋ld谋.");
+                sender.sendMessage("§e" + p.getName() + " yetenekleri kaldırıldı.");
                 return true;
             }
 
@@ -198,21 +198,21 @@ public final class PzTimeManhunt extends JavaPlugin
                 Player p = Bukkit.getPlayerExact(args[0]);
 
                 if (p == null) {
-                    sender.sendMessage("搂cOyuncu 莽evrimi莽i de臒il.");
+                    sender.sendMessage("§cOyuncu çevrimiçi değil.");
                     return true;
                 }
 
                 empowered.add(p.getUniqueId());
                 uses.putIfAbsent(p.getUniqueId(), 0);
 
-                sender.sendMessage("搂a" + p.getName()
-                        + " art谋k pzTimeManhunt yeteneklerine sahip.");
+                sender.sendMessage("§a" + p.getName()
+                        + " artık pzTimeManhunt yeteneklerine sahip.");
 
-                p.sendMessage("搂aB: Zaman谋 dondur | V: 5 saniye geri sar");
+                p.sendMessage("§aB: Zamanı dondur | V: 5 saniye geri sar");
                 return true;
             }
 
-            sender.sendMessage("搂e/time <oyuncu> | /time remove <oyuncu> | /time list | /time reload");
+            sender.sendMessage("§e/time <oyuncu> | /time remove <oyuncu> | /time list | /time reload");
             return true;
         }
 
@@ -229,12 +229,12 @@ public final class PzTimeManhunt extends JavaPlugin
             UUID id = p.getUniqueId();
 
             if (!empowered.contains(id)) {
-                p.sendMessage("搂cBu yetenek sende yok.");
+                p.sendMessage("§cBu yetenek sende yok.");
                 return true;
             }
 
             if (System.currentTimeMillis() < cooldownUntil.getOrDefault(id, 0L)) {
-                p.sendMessage("搂cYetenekler hen眉z haz谋r de臒il.");
+                p.sendMessage("§cYetenekler henüz hazır değil.");
                 return true;
             }
 
@@ -250,7 +250,7 @@ public final class PzTimeManhunt extends JavaPlugin
 
             if (!success) return true;
 
-            cooldownUntil.put(id, System.currentTimeMillis() + 30_000L);
+            cooldownUntil.put(id, System.currentTimeMillis() + 60_000L);
             countUse(p);
             return true;
         }
@@ -260,7 +260,7 @@ public final class PzTimeManhunt extends JavaPlugin
 
     private boolean freeze(Player owner) {
         if (freezeOwner != null) {
-            owner.sendMessage("搂cZaman zaten donmu艧.");
+            owner.sendMessage("§cZaman zaten donmuş.");
             return false;
         }
 
@@ -287,7 +287,7 @@ public final class PzTimeManhunt extends JavaPlugin
         }
 
         sendEffect(owner, 1);
-        owner.sendMessage("搂bZaman 5 saniyeli臒ine durduruldu!");
+        owner.sendMessage("§bZaman 5 saniyeliğine durduruldu!");
         return true;
     }
 
@@ -339,7 +339,7 @@ public final class PzTimeManhunt extends JavaPlugin
         Deque<Location> q = history.get(player.getUniqueId());
 
         if (q == null || q.size() < 100) {
-            player.sendMessage("搂cGeri sarma i莽in hen眉z 5 saniyelik konum ge莽mi艧in yok.");
+            player.sendMessage("§cGeri sarma için henüz 5 saniyelik konum geçmişin yok.");
             return false;
         }
 
@@ -355,7 +355,7 @@ public final class PzTimeManhunt extends JavaPlugin
 
         Bukkit.getScheduler().runTaskLater(this, () -> teleportParticles(target), 1L);
 
-        player.sendMessage("搂d5 saniye geri sar谋ld谋n!");
+        player.sendMessage("§d5 saniye geri sarıldın!");
         return true;
     }
 
@@ -452,4 +452,4 @@ public final class PzTimeManhunt extends JavaPlugin
 
         return Collections.emptyList();
     }
-}
+                }
