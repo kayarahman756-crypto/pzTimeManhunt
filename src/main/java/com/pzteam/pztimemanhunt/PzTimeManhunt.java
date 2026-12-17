@@ -24,7 +24,6 @@ public final class PzTimeManhunt extends JavaPlugin
 
     private final Set<UUID> empowered = new HashSet<>();
     private final Map<UUID, Long> cooldownUntil = new HashMap<>();
-    private final Map<UUID, Long> lockedUntil = new HashMap<>();
     private final Map<UUID, Long> revealUntil = new HashMap<>();
     private final Map<UUID, Integer> uses = new HashMap<>();
     private final Map<UUID, Deque<Location>> history = new HashMap<>();
@@ -234,11 +233,6 @@ public final class PzTimeManhunt extends JavaPlugin
                 return true;
             }
 
-            if (System.currentTimeMillis() < lockedUntil.getOrDefault(id, 0L)) {
-                p.sendMessage("搂cCezan nedeniyle yeteneklerin kilitli.");
-                return true;
-            }
-
             if (System.currentTimeMillis() < cooldownUntil.getOrDefault(id, 0L)) {
                 p.sendMessage("搂cYetenekler hen眉z haz谋r de臒il.");
                 return true;
@@ -399,12 +393,14 @@ public final class PzTimeManhunt extends JavaPlugin
             }
             case 3 -> {
                 revealUntil.put(player.getUniqueId(),
-                        System.currentTimeMillis() + 5_000L);
+                        System.currentTimeMillis() + 10_000L);
+                player.addPotionEffect(new PotionEffect(
+                        PotionEffectType.GLOWING, 200, 0));
                 sendEffect(player, 13);
             }
             case 4 -> {
-                lockedUntil.put(player.getUniqueId(),
-                        System.currentTimeMillis() + 60_000L);
+                player.addPotionEffect(new PotionEffect(
+                        PotionEffectType.MINING_FATIGUE, 200, 0));
                 sendEffect(player, 14);
             }
         }
@@ -456,4 +452,4 @@ public final class PzTimeManhunt extends JavaPlugin
 
         return Collections.emptyList();
     }
-                                   }
+}
