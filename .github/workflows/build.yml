@@ -32,8 +32,9 @@ jobs:
           ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
           unzip -q "$ZIP_FILE" -d source
 
-      - name: Fix Fabric Loom version
+      - name: Fix Gradle repository settings
         run: |
+          sed -i 's/RepositoriesMode.FAIL_ON_PROJECT_REPOS/RepositoriesMode.PREFER_PROJECT/' source/pzTimeManhunt/settings.gradle
           sed -i "s/version '1.17'/version '1.17.21'/" source/pzTimeManhunt/fabric/build.gradle
 
       - name: Build projects
@@ -46,4 +47,4 @@ jobs:
           path: |
             source/pzTimeManhunt/paper/build/libs/*.jar
             source/pzTimeManhunt/fabric/build/libs/*.jar
-            
+           
