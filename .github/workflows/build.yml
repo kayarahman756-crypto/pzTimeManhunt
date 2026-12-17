@@ -1,4 +1,3 @@
-
 name: Build pzTimeManhunt
 
 on:
@@ -46,19 +45,30 @@ jobs:
           test -f "$FILE"
           test -f "$JAVA"
 
+          # 1. settings.gradle deposunu ve modunu duzelt
           sed -i -E 's/RepositoriesMode\.(FAIL_ON_PROJECT_REPOS|PREFER_SETTINGS)/RepositoriesMode.PREFER_PROJECT/g' "$SETTINGS"
-          sed -i 's/fabric-loom/net.fabricmc.fabric-loom/g' "$FILE"
-          sed -i "s/version '1.17'/version '1.17.21'/" "$FILE"
+
+          # Fabric Maven deposu yoksa ekle
+          if ! grep -q "maven.fabricmc.net" "$SETTINGS"; then
+            sed -i "s|gradlePluginPortal()|maven { name = 'Fabric'; url = 'https://fabricmc.net' }\n        gradlePluginPortal()|g" "$SETTINGS"
+          fi
+
+          # 2. fabric/build.gradle eklenti adini guvenli sekilde guncelle (cift yazimi onler)
+          sed -i -E "s/(^|['\"])fabric-loom(['\"])/\1net.fabricmc.fabric-loom\2/g" "$FILE"
+          sed -i -E "s/version ['\"]1\.17(\.[0-9]+)?['\"]/version '1.17.21'/g" "$FILE"
           sed -i '/mappings loom.officialMojangMappings()/d' "$FILE"
           sed -i 's/modImplementation/implementation/g' "$FILE"
 
+          # 3. Java paket adini guncelle
           sed -i 's/client.keybinding.v1/client.keymapping.v1/g' "$JAVA"
 
-          echo "KeyMapping import:"
-          grep 'KeyMappingHelper' "$JAVA"
+          echo "=== settings.gradle ==="
+          cat "$SETTINGS"
+          echo "=== fabric/build.gradle ==="
+          cat "$FILE"
 
       - name: Build
-        run: gradle -p source/pzTimeManhunt build
+        run: gradle -p source/pzTimeManhunt build --stacktrace
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
